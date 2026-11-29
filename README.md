@@ -1,5 +1,9 @@
 # Quiz Live
 
+**🎮 Spela live: https://quiz-live-kic1.onrender.com**
+
+> Servern körs på Renders gratisnivå och somnar efter en stunds inaktivitet. Första besöket kan ta upp till en minut medan den vaknar.
+
 Frågesport i realtid för 2–8 spelare. En person skapar ett rum, delar den fyrbokstaviga koden
 (eller en länk) och alla svarar på samma fråga samtidigt. Snabbt rätt svar ger mest poäng,
 flera rätt i rad ger bonus och de bästa resultaten sparas på en topplista.
