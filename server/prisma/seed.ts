@@ -9,7 +9,7 @@ async function main() {
   for (const q of QUESTIONS) {
     const data = {
       category: q.category,
-      options: JSON.stringify([q.answer, ...q.wrong]),
+      options: [q.answer, ...q.wrong],
       correctIndex: 0,
     };
     await prisma.question.upsert({

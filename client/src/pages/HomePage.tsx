@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { NAME_MAX_LENGTH } from '@quiz/shared';
+import { CodeTiles } from '../components/CodeTiles.tsx';
 import { useGame } from '../lib/GameContext.tsx';
 import { loadName, saveName } from '../lib/helpers.ts';
 
@@ -42,13 +43,11 @@ export function HomePage() {
   return (
     <section className="home">
       <div className="hero">
-        <h1>
-          Frågesport <span className="accent">live</span>
-        </h1>
-        <p className="lead">Skapa ett rum, dela koden och tävla mot dina vänner i realtid.</p>
+        <h1>Först rätt vinner.</h1>
+        <p className="lead">2–8 spelare svarar på samma fråga samtidigt. Snabbt svar ger mer poäng.</p>
       </div>
 
-      <div className="card home-card">
+      <div className="home-form">
         {notice && <p className="notice">{notice}</p>}
 
         <label className="field">
@@ -63,33 +62,32 @@ export function HomePage() {
         </label>
 
         <button className="btn primary big" disabled={busy || !connected} onClick={() => run(() => createRoom(name))}>
-          Skapa nytt rum
+          Skapa rum
         </button>
 
-        <div className="divider"><span>eller gå med i ett rum</span></div>
-
-        <form className="join-row" onSubmit={onJoin}>
-          <input
-            aria-label="Rumskod"
-            className="code-input"
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
-            maxLength={4}
-            placeholder="KOD"
-          />
-          <button className="btn" type="submit" disabled={busy || !connected}>
+        <form className="join" onSubmit={onJoin}>
+          <label className="field">
+            <span>Har du en rumskod?</span>
+            {/* Ett enda fält ligger osynligt över brickorna, så att tangentbord, inklistring och skärmläsare fungerar som vanligt. */}
+            <span className="code-field">
+              <input
+                className="code-input"
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4))}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+              />
+              <CodeTiles code={code} />
+            </span>
+          </label>
+          <button className="btn big" type="submit" disabled={busy || !connected}>
             Gå med
           </button>
         </form>
 
         {error && <p className="error" role="alert">{error}</p>}
       </div>
-
-      <ol className="how">
-        <li><strong>1.</strong> En person skapar ett rum och delar den fyrbokstaviga koden.</li>
-        <li><strong>2.</strong> Alla svarar på samma fråga samtidigt. Snabbt rätt svar ger mest poäng.</li>
-        <li><strong>3.</strong> Flera rätt i rad ger bonus. Bästa resultaten hamnar på topplistan.</li>
-      </ol>
     </section>
   );
 }

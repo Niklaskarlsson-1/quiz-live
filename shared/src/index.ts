@@ -74,11 +74,17 @@ export type Ack<T> = { ok: true; data: T } | { ok: false; error: string };
 export interface JoinResult {
   code: string;
   playerId: string;
+  /** Hemlig nyckel som bara spelaren själv får. Med den kan man komma tillbaka till sin plats. */
+  token: string;
+  /** Svaret man redan har gett på den aktuella frågan. */
+  answer: { questionIndex: number; option: number } | null;
 }
 
 export interface ClientToServerEvents {
   'room:create': (data: { name: string }, ack: (res: Ack<JoinResult>) => void) => void;
   'room:join': (data: { code: string; name: string }, ack: (res: Ack<JoinResult>) => void) => void;
+  /** Tillbaka till samma plats efter ett avbrott eller en omladdad sida. */
+  'room:rejoin': (data: { code: string; token: string }, ack: (res: Ack<JoinResult>) => void) => void;
   'room:leave': () => void;
   'game:settings': (settings: Partial<GameSettings>, ack: (res: Ack<null>) => void) => void;
   'game:start': (ack: (res: Ack<null>) => void) => void;

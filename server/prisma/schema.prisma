@@ -1,12 +1,11 @@
-// Databasens struktur. SQLite används lokalt: hela databasen är en fil (prisma/quiz.db).
-// Byt provider till "postgresql" och DATABASE_URL för att köra mot Postgres i produktion.
+// Databasens struktur. Lokalt körs PostgreSQL via paketet embedded-postgres, i drift en databas hos Neon.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -14,8 +13,7 @@ model Question {
   id           Int    @id @default(autoincrement())
   category     String
   text         String @unique
-  /// Svarsalternativen som en JSON-lista, eftersom SQLite saknar listtyp.
-  options      String
+  options      String[]
   correctIndex Int
 
   @@index([category])

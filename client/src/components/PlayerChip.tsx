@@ -1,7 +1,7 @@
 import type { PublicPlayer } from '@quiz/shared';
 
 // Varje spelare får en färg utifrån namnet, så att samma namn alltid har samma färg.
-const AVATAR_COLORS = ['#7c5cff', '#ff6b8b', '#2fd29a', '#ffb347', '#4fb3ff', '#e86cff', '#ffd84f', '#5ce1e6'];
+const AVATAR_COLORS = ['#ff9a86', '#9db8ff', '#7fd8b4', '#ffd02e', '#ffb3da', '#c9e265', '#8fdcf0', '#e0c3a0'];
 
 export function avatarColor(name: string): string {
   let hash = 0;
@@ -29,7 +29,7 @@ export function PlayerChip({ player, isMe }: { player: PublicPlayer; isMe: boole
         {player.name}
         {isMe && <span className="tag">du</span>}
         {player.isHost && <span className="tag host">värd</span>}
-        {!player.connected && <span className="tag">lämnade</span>}
+        {!player.connected && <span className="tag">borta</span>}
       </span>
     </span>
   );

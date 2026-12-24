@@ -6,7 +6,7 @@ services:
     runtime: node
     plan: free
     # --include=dev behövs eftersom Vite och TypeScript-verktygen används vid bygget.
-    buildCommand: npm ci --include=dev && npm run build && npm run db:setup
+    buildCommand: npm ci --include=dev && npm run build && npm run db:migrate -w server && npm run db:seed -w server
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true # ny version publiceras automatiskt vid varje push till main
@@ -14,4 +14,5 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: DATABASE_URL
-        value: file:./quiz.db
+        # Databasen hos Neon. Adressen fylls i på Render och ligger aldrig i koden.
+        sync: false

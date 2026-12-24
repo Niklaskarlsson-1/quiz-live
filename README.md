@@ -13,8 +13,8 @@ Skapa ett rum, dela koden med dina vänner och tävla om vem som svarar snabbast
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white)
 ![Socket.io](https://img.shields.io/badge/Socket.io-4-010101?logo=socketdotio&logoColor=white)
-![Prisma](https://img.shields.io/badge/Prisma-SQLite-2D3748?logo=prisma&logoColor=white)
-![Vitest](https://img.shields.io/badge/Tester-56_st-6E9F18?logo=vitest&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-PostgreSQL-2D3748?logo=prisma&logoColor=white)
+![Vitest](https://img.shields.io/badge/Tester-62_st-6E9F18?logo=vitest&logoColor=white)
 
 </div>
 
@@ -35,6 +35,7 @@ Skapa ett rum, dela koden med dina vänner och tävla om vem som svarar snabbast
 - **Alla svarar samtidigt.** Nedräkning, och man ser hur många som har svarat, men inte vad.
 - **Poäng för snabbhet.** 500–1000 poäng per rätt svar beroende på tid, plus bonus för flera rätt i rad 🔥
 - **Ställning efter varje fråga** och en prispall när spelet är slut.
+- **Tål tappad uppkoppling.** Låses telefonen eller bryts nätet kommer man tillbaka till samma plats, med poäng och svar kvar.
 - **Topplista** med de bästa resultaten, sparad i databasen.
 
 ## Teknik
@@ -43,7 +44,7 @@ Skapa ett rum, dela koden med dina vänner och tävla om vem som svarar snabbast
 |---|---|
 | **Frontend** | React, TypeScript, React Router, Vite |
 | **Backend** | Node.js, Express, Socket.io (WebSockets) |
-| **Databas** | Prisma ORM med SQLite |
+| **Databas** | Prisma ORM med PostgreSQL |
 | **Tester** | Vitest, React Testing Library |
 | **Drift** | Render |
 
@@ -58,6 +59,7 @@ quiz-live/
 
 - **Servern bestämmer allt.** Den håller tiden, räknar poängen och skickar ut spelets läge till alla i rummet. Rätt svar når aldrig webbläsaren innan tiden är slut, så det går inte att fuska.
 - **Samma typer i båda ändar.** Alla WebSocket-händelser är typade i `shared/`, så fel i kommunikationen mellan klient och server upptäcks redan när koden kompileras.
+- **Platsen hör till spelaren, inte till anslutningen.** Varje spelare får en hemlig nyckel som sparas i fliken. Efter ett avbrott ansluter klienten igen med nyckeln och får tillbaka sin plats. I lobbyn hålls platsen i en minut, under ett spel så länge rummet finns.
 - **Testbar spellogik.** Reglerna ligger i rena funktioner utan timers eller nätverk, vilket gör dem enkla att testa.
 
 ## Kom igång
@@ -77,4 +79,4 @@ npm run dev     # startar servern och klienten
 npm test
 ```
 
-56 tester: spellogik, integrationstester som spelar ett helt spel mot den riktiga servern, och komponenttester för gränssnittet.
+62 tester: spellogik, integrationstester som spelar ett helt spel mot den riktiga servern, och komponenttester för gränssnittet.

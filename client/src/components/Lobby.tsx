@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ALL_CATEGORIES, MAX_PLAYERS, SETTINGS_LIMITS, type GameSettings } from '@quiz/shared';
 import { useGame } from '../lib/GameContext.tsx';
+import { CodeTiles } from './CodeTiles.tsx';
 import { PlayerChip } from './PlayerChip.tsx';
 
 export function Lobby() {
@@ -48,8 +49,8 @@ export function Lobby() {
     <section className="lobby">
       <div className="card lobby-code">
         <p className="eyebrow">Rumskod</p>
-        <p className="room-code" aria-label={`Rumskod ${room.code.split('').join(' ')}`}>{room.code}</p>
-        <button className="btn ghost small" onClick={copyInvite}>
+        <p className="room-code"><span className="visually-hidden">{room.code}</span><CodeTiles code={room.code} /></p>
+        <button className="btn small" onClick={copyInvite}>
           {copied ? 'Länken är kopierad ✓' : 'Kopiera inbjudningslänk'}
         </button>
       </div>

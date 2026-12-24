@@ -4,12 +4,11 @@ import { HomePage } from './pages/HomePage.tsx';
 import { LeaderboardPage } from './pages/LeaderboardPage.tsx';
 import { RoomPage } from './pages/RoomPage.tsx';
 
-export const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: true } as const;
 
 export default function App() {
   return (
     <GameProvider>
-      <BrowserRouter future={ROUTER_FUTURE}>
+      <BrowserRouter>
         <Layout>
           <Routes>
             <Route path="/" element={<HomePage />} />
@@ -24,12 +23,12 @@ export default function App() {
 }
 
 function Layout({ children }: { children: React.ReactNode }) {
-  const { connected } = useGame();
+  const { connected, room } = useGame();
   return (
     <div className="shell">
       <header className="topbar">
         <Link to="/" className="logo">
-          Quiz<span>Live</span>
+          Quiz Live
         </Link>
         <nav>
           <Link to="/topplista">Topplista</Link>
@@ -38,6 +37,11 @@ function Layout({ children }: { children: React.ReactNode }) {
           </span>
         </nav>
       </header>
+      {!connected && room && (
+        <p className="reconnect" role="status">
+          Tappade kontakten. Du har kvar din plats och ansluts igen automatiskt.
+        </p>
+      )}
       <main className="main">{children}</main>
     </div>
   );

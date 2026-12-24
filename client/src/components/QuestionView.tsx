@@ -20,20 +20,20 @@ export function QuestionView() {
   const progress = Math.max(0, Math.min(1, left / question.durationMs));
 
   return (
-    <section className="question-view">
+    <section className={`question-view${isReveal ? ' is-reveal' : ''}`}>
       <div className="question-meta">
-        <span className="pill">Fråga {question.index + 1} / {question.total}</span>
-        <span className="pill muted">{question.category}</span>
+        <span>Fråga {question.index + 1} av {question.total}</span>
+        <span className="muted">{question.category}</span>
         {!isReveal && <span className="timer-text" aria-label="Sekunder kvar">{Math.ceil(left / 1000)}</span>}
       </div>
+
+      <h1 className="question-text">{question.text}</h1>
 
       {!isReveal && (
         <div className="timer-track" aria-hidden>
           <div className={`timer-bar${progress < 0.25 ? ' low' : ''}`} style={{ transform: `scaleX(${progress})` }} />
         </div>
       )}
-
-      <h1 className="question-text">{question.text}</h1>
 
       <div className="answers">
         {question.options.map((opt, i) => {

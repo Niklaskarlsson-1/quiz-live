@@ -1,5 +1,6 @@
 // Håller reda på alla rum och styr spelets tidtagning med timers.
 // Reglerna finns i game.ts; den här filen bestämmer *när* de körs.
+import { randomBytes } from 'node:crypto';
 import type { Ack, GameSettings, JoinResult } from '@quiz/shared';
 import {
   addPlayer,
@@ -8,8 +9,10 @@ import {
   backToLobby,
   canStart,
   createRoom,
+  disconnectPlayer,
   generateCode,
   normalizeName,
+  reconnectPlayer,
   removePlayer,
   reveal,
   REVEAL_MS,
@@ -30,7 +33,13 @@ export interface RoomDeps {
   now?: () => number;
   rng?: () => number;
   revealMs?: number;
+  /** Hur länge en spelare som tappat kontakten har kvar sin plats i lobbyn, och ett tomt rum finns kvar. */
+  graceMs?: number;
+  maxRooms?: number;
 }
+
+export const GRACE_MS = 60_000;
+export const MAX_ROOMS = 500;
 
 const okAck = <T>(data: T): Ack<T> => ({ ok: true, data });
 const errAck = <T>(error: string): Ack<T> => ({ ok: false, error });
@@ -39,14 +48,19 @@ export class RoomManager {
   private rooms = new Map<string, Room>();
   private playerRoom = new Map<string, string>();
   private timers = new Map<string, ReturnType<typeof setTimeout>>();
+  /** Vem som har vilken hemliga nyckel. */
+  private tokens = new Map<string, string>();
+  private graceTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private now: () => number;
   private rng: () => number;
   private revealMs: number;
+  private graceMs: number;
 
   constructor(private deps: RoomDeps) {
     this.now = deps.now ?? Date.now;
     this.rng = deps.rng ?? Math.random;
     this.revealMs = deps.revealMs ?? REVEAL_MS;
+    this.graceMs = deps.graceMs ?? GRACE_MS;
   }
 
   get(code: string): Room | undefined {
@@ -65,6 +79,7 @@ export class RoomManager {
   create(playerId: string, rawName: unknown): Ack<JoinResult> {
     const name = normalizeName(rawName);
     if (!name) return errAck('Skriv ett namn på 1–16 tecken.');
+    if (this.rooms.size >= (this.deps.maxRooms ?? MAX_ROOMS)) return errAck('Det är fullt just nu. Försök igen om en stund.');
     this.leave(playerId);
 
     const code = generateCode(new Set(this.rooms.keys()), this.rng);
@@ -72,7 +87,7 @@ export class RoomManager {
     this.rooms.set(code, room);
     this.playerRoom.set(playerId, code);
     this.deps.onChange(room);
-    return okAck({ code, playerId });
+    return okAck(this.issueToken(code, playerId));
   }
 
   join(playerId: string, rawCode: unknown, rawName: unknown): Ack<JoinResult> {
@@ -81,27 +96,57 @@ export class RoomManager {
     const code = typeof rawCode === 'string' ? rawCode.trim().toUpperCase() : '';
     const room = this.rooms.get(code);
     if (!room) return errAck('Hittade inget rum med den koden.');
-    if (this.playerRoom.get(playerId) === code) return okAck({ code, playerId });
-
     this.leave(playerId);
     const result = addPlayer(room, playerId, name);
     if (!result.ok) return errAck(result.error);
     this.playerRoom.set(playerId, code);
     this.deps.onChange(room);
-    return okAck({ code, playerId });
+    return okAck(this.issueToken(code, playerId));
+  }
+
+  /** Kopplar en ny anslutning till platsen som nyckeln hör till. */
+  rejoin(rawCode: unknown, token: unknown): Ack<JoinResult> {
+    const playerId = typeof token === 'string' ? this.tokens.get(token) : undefined;
+    const room = playerId ? this.roomOf(playerId) : undefined;
+    if (!playerId || !room || room.code !== rawCode) return errAck('Rummet finns inte längre.');
+    const result = reconnectPlayer(room, playerId);
+    if (!result.ok) return errAck(result.error);
+    this.clearGrace(playerId);
+    this.deps.onChange(room);
+    const answer = room.players.find((p) => p.id === playerId)?.answers.get(room.current);
+    return okAck({ code: room.code, playerId, token: token as string, answer: answer ? { questionIndex: room.current, option: answer.option } : null });
+  }
+
+  /** Anslutningen bröts. Platsen är kvar en stund, så att man kan komma tillbaka. */
+  disconnect(playerId: string): void {
+    const room = this.roomOf(playerId);
+    if (!room) return;
+    disconnectPlayer(room, playerId);
+    this.clearGrace(playerId);
+    this.graceTimers.set(playerId, setTimeout(() => this.expire(playerId), this.graceMs));
+    // Vänta inte ut tiden för någon som inte är här.
+    if (room.phase === 'question' && allAnswered(room)) this.endQuestion(room);
+    else this.deps.onChange(room);
+  }
+
+  /** Tiden att komma tillbaka är slut. Mitt i ett spel kan man ändå återvända så länge rummet finns. */
+  private expire(playerId: string): void {
+    this.clearGrace(playerId);
+    const room = this.roomOf(playerId);
+    if (!room) return;
+    const playing = room.phase === 'question' || room.phase === 'reveal';
+    if (removePlayer(room, playerId)) return this.removeRoom(room);
+    if (!playing) this.forget(playerId);
+    this.deps.onChange(room);
   }
 
   leave(playerId: string): void {
     const room = this.roomOf(playerId);
-    this.playerRoom.delete(playerId);
+    this.forget(playerId);
     if (!room) return;
 
     const empty = removePlayer(room, playerId);
-    if (empty) {
-      this.clearTimer(room.code);
-      this.rooms.delete(room.code);
-      return;
-    }
+    if (empty) return this.removeRoom(room);
     // Om den som lämnade var den sista som inte hade svarat kan frågan avslutas direkt.
     if (room.phase === 'question' && allAnswered(room)) {
       this.endQuestion(room);
@@ -160,6 +205,31 @@ export class RoomManager {
   dispose(): void {
     for (const timer of this.timers.values()) clearTimeout(timer);
     this.timers.clear();
+    for (const timer of this.graceTimers.values()) clearTimeout(timer);
+    this.graceTimers.clear();
+  }
+
+  private issueToken(code: string, playerId: string): JoinResult {
+    const token = randomBytes(18).toString('base64url');
+    this.tokens.set(token, playerId);
+    return { code, playerId, token, answer: null };
+  }
+
+  private forget(playerId: string): void {
+    this.playerRoom.delete(playerId);
+    this.clearGrace(playerId);
+    for (const [token, id] of this.tokens) if (id === playerId) this.tokens.delete(token);
+  }
+
+  private removeRoom(room: Room): void {
+    this.clearTimer(room.code);
+    this.rooms.delete(room.code);
+    for (const [playerId, code] of this.playerRoom) if (code === room.code) this.forget(playerId);
+  }
+
+  private clearGrace(playerId: string): void {
+    clearTimeout(this.graceTimers.get(playerId));
+    this.graceTimers.delete(playerId);
   }
 
   // ---------- Tidtagning ----------

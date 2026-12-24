@@ -21,7 +21,7 @@ export async function loadQuestions(settings: GameSettings): Promise<Question[]>
       id: r.id,
       category: r.category,
       text: r.text,
-      options: JSON.parse(r.options) as string[],
+      options: r.options,
       correctIndex: r.correctIndex,
     }));
 }

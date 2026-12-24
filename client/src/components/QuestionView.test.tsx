@@ -20,7 +20,7 @@ describe('QuestionView under frågan', () => {
     renderWithGame(<QuestionView />, fakeGame({ room: roomState({ phase: 'question', question }) }));
 
     expect(screen.getByRole('heading', { name: 'Vad heter Islands huvudstad?' })).toBeInTheDocument();
-    expect(screen.getByText('Fråga 3 / 10')).toBeInTheDocument();
+    expect(screen.getByText('Fråga 3 av 10')).toBeInTheDocument();
     expect(screen.getByLabelText('Sekunder kvar')).toHaveTextContent('12');
     expect(screen.getAllByRole('button')).toHaveLength(4);
   });

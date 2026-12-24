@@ -47,7 +47,7 @@ export function Finished() {
               <Avatar name={p.name} size={28} />
               <span className="sb-name">
                 {p.name}
-                {!p.connected && <span className="tag">lämnade</span>}
+                {!p.connected && <span className="tag">borta</span>}
               </span>
               <span className="muted small">{p.correctCount} rätt</span>
               <span className="sb-score">{formatScore(p.score)}</span>

@@ -46,6 +46,7 @@ export function useCountdown(remainingMs: number, key: unknown): number {
   useEffect(() => {
     // Ny deadline när en ny fråga (key) kommer.
     const d = Date.now() + remainingMs;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- klockan är ett yttre system som startar om här
     setDeadline(d);
     setLeft(Math.max(0, d - Date.now()));
     // eslint-disable-next-line react-hooks/exhaustive-deps

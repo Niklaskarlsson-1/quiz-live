@@ -24,7 +24,10 @@ export interface Player {
   name: string;
   score: number;
   isHost: boolean;
+  /** Har kontakt med servern just nu. */
   connected: boolean;
+  /** Har lämnat för gott. Poängen finns kvar tills spelet är slut. */
+  left: boolean;
   streak: number;
   correctCount: number;
   /** Svar per frågeindex: valt alternativ och när det kom in. */
@@ -108,7 +111,7 @@ function findPlayer(room: Room, id: string): Player | undefined {
 }
 
 function newPlayer(id: string, name: string, isHost: boolean): Player {
-  return { id, name, score: 0, isHost, connected: true, streak: 0, correctCount: 0, answers: new Map() };
+  return { id, name, score: 0, isHost, connected: true, left: false, streak: 0, correctCount: 0, answers: new Map() };
 }
 
 // ---------- Rum och spelare ----------
@@ -138,27 +141,45 @@ export function addPlayer(room: Room, id: string, name: string): Result {
 }
 
 /**
- * Tar bort en spelare. Under ett pågående spel markeras spelaren som frånkopplad
+ * Spelaren tappade kontakten men har kvar sin plats, och kan komma tillbaka.
+ */
+export function disconnectPlayer(room: Room, id: string): void {
+  const player = findPlayer(room, id);
+  if (player) player.connected = false;
+}
+
+/** Spelaren är tillbaka på sin plats, med poäng och svar kvar. */
+export function reconnectPlayer(room: Room, id: string): Result {
+  const player = findPlayer(room, id);
+  if (!player) return fail('Du är inte längre med i rummet.');
+  player.connected = true;
+  player.left = false;
+  return ok;
+}
+
+/**
+ * Tar bort en spelare. Under ett pågående spel markeras spelaren som borta
  * i stället, så att poängen finns kvar i resultatet.
- * Returnerar true om rummet inte längre har några anslutna spelare.
+ * Returnerar true om alla har lämnat rummet.
  */
 export function removePlayer(room: Room, id: string): boolean {
   const player = findPlayer(room, id);
-  if (!player) return room.players.every((p) => !p.connected);
+  if (!player) return room.players.every((p) => p.left);
 
   if (room.phase === 'lobby' || room.phase === 'finished') {
     room.players = room.players.filter((p) => p.id !== id);
   } else {
     player.connected = false;
+    player.left = true;
   }
 
-  // Lämnar värden går rollen vidare till nästa anslutna spelare.
+  // Lämnar värden går rollen vidare, helst till någon som är ansluten.
   if (player.isHost) {
     player.isHost = false;
-    const next = room.players.find((p) => p.connected);
+    const next = room.players.find((p) => p.connected) ?? room.players.find((p) => !p.left);
     if (next) next.isHost = true;
   }
-  return room.players.every((p) => !p.connected);
+  return room.players.every((p) => p.left);
 }
 
 export function updateSettings(
@@ -206,7 +227,7 @@ export function startGame(room: Room, questions: Question[], now: number): Resul
   room.questions = questions;
   room.current = 0;
   room.lastResults = null;
-  room.players = room.players.filter((p) => p.connected);
+  room.players = room.players.filter((p) => !p.left);
   for (const p of room.players) {
     p.score = 0;
     p.streak = 0;
@@ -277,7 +298,7 @@ export function backToLobby(room: Room, playerId: string): Result {
   room.phase = 'lobby';
   room.questions = [];
   room.lastResults = null;
-  room.players = room.players.filter((p) => p.connected);
+  room.players = room.players.filter((p) => !p.left);
   for (const p of room.players) {
     p.score = 0;
     p.streak = 0;

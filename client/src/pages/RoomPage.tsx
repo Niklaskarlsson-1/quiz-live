@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { NAME_MAX_LENGTH } from '@quiz/shared';
+import { CodeTiles } from '../components/CodeTiles.tsx';
 import { Finished } from '../components/Finished.tsx';
 import { Lobby } from '../components/Lobby.tsx';
 import { QuestionView } from '../components/QuestionView.tsx';
@@ -47,7 +48,7 @@ function JoinByLink({ code }: { code: string }) {
   return (
     <section className="card narrow">
       <p className="eyebrow">Du är inbjuden till rum</p>
-      <p className="room-code">{code}</p>
+      <p className="room-code"><span className="visually-hidden">{code}</span><CodeTiles code={code} /></p>
       <form onSubmit={onSubmit} className="stack">
         <label className="field">
           <span>Ditt namn</span>

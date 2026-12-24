@@ -3,7 +3,6 @@ import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import { DEFAULT_SETTINGS, type PublicPlayer, type RoomState } from '@quiz/shared';
-import { ROUTER_FUTURE } from '../App.tsx';
 import { GameContextProvider, type GameApi } from '../lib/GameContext.tsx';
 
 export function player(overrides: Partial<PublicPlayer> & { id: string; name: string }): PublicPlayer {
@@ -40,8 +39,8 @@ export function fakeGame(overrides: Partial<GameApi> = {}): GameApi {
     room: roomState(),
     myAnswer: null,
     notice: null,
-    createRoom: vi.fn(async () => ({ ok: true as const, data: { code: 'ABCD', playerId: 'me' } })),
-    joinRoom: vi.fn(async () => ({ ok: true as const, data: { code: 'ABCD', playerId: 'me' } })),
+    createRoom: vi.fn(async () => ({ ok: true as const, data: { code: 'ABCD', playerId: 'me', token: 't', answer: null } })),
+    joinRoom: vi.fn(async () => ({ ok: true as const, data: { code: 'ABCD', playerId: 'me', token: 't', answer: null } })),
     leaveRoom: vi.fn(),
     updateSettings: vi.fn(async () => okNull),
     startGame: vi.fn(async () => okNull),
@@ -55,7 +54,7 @@ export function fakeGame(overrides: Partial<GameApi> = {}): GameApi {
 export function renderWithGame(ui: ReactNode, game: GameApi) {
   return render(
     <GameContextProvider value={game}>
-      <MemoryRouter future={ROUTER_FUTURE}>{ui}</MemoryRouter>
+      <MemoryRouter>{ui}</MemoryRouter>
     </GameContextProvider>
   );
 }

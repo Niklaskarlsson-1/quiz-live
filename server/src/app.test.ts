@@ -27,6 +27,7 @@ beforeEach(async () => {
     getLeaderboard: async (limit) =>
       [{ id: 1, playerName: 'Anna', score: 1500, correctCount: 2, questionCount: 2, category: 'Alla', createdAt: '2026-01-01T00:00:00.000Z' }].slice(0, limit),
     revealMs: 30, // kort paus mellan frågor så att testet går snabbt
+    graceMs: 150,
   });
   await new Promise<void>((resolve) => server.httpServer.listen(0, resolve));
   url = `http://localhost:${(server.httpServer.address() as AddressInfo).port}`;
@@ -200,12 +201,89 @@ describe('Socket.io', () => {
     expect(state.players.find((p) => p.name === 'Bo')?.connected).toBe(false);
   });
 
-  it('tar bort rummet när alla har lämnat', async () => {
+  it('tar bort rummet när alla har varit borta en stund', async () => {
     const host = await newClient();
     await create(host, 'Anna');
     expect(server.rooms.roomCount).toBe(1);
 
     host.disconnect();
     await vi.waitFor(() => expect(server.rooms.roomCount).toBe(0));
+  });
+});
+
+describe('återanslutning', () => {
+  const rejoin = (c: Client, seat: { code: string; token: string }) =>
+    new Promise<Ack<JoinResult>>((resolve) => c.emit('room:rejoin', seat, resolve));
+
+  async function game() {
+    const host = await newClient();
+    const guest = await newClient();
+    const a = await create(host, 'Anna');
+    if (!a.ok) throw new Error(a.error);
+    const b = await join(guest, a.data.code, 'Bo');
+    if (!b.ok) throw new Error(b.error);
+    return { host, guest, hostSeat: a.data, guestSeat: b.data };
+  }
+
+  it('ger tillbaka platsen, poängen och svaret mitt i ett spel', async () => {
+    const { host, guest, guestSeat } = await game();
+    const question = waitForState(host, (s) => s.phase === 'question');
+    await start(host);
+    await question;
+    const answered = waitForState(host, (s) => s.players[1].hasAnswered);
+    guest.emit('game:answer', { questionIndex: 0, option: 2 });
+    await answered;
+
+    const gone = waitForState(host, (s) => !s.players[1].connected);
+    guest.disconnect();
+    await gone;
+
+    const back = waitForState(host, (s) => s.players[1].connected);
+    const res = await rejoin(await newClient(), guestSeat);
+    expect(res).toMatchObject({ ok: true, data: { playerId: guestSeat.playerId, answer: { questionIndex: 0, option: 2 } } });
+    expect((await back).players).toHaveLength(2);
+  });
+
+  it('låter värden behålla sin roll vid ett kort avbrott i lobbyn', async () => {
+    const { host, guest, hostSeat } = await game();
+    const gone = waitForState(guest, (s) => !s.players[0].connected);
+    host.disconnect();
+    expect((await gone).players[0].isHost).toBe(true);
+    const back = await newClient();
+    expect((await rejoin(back, hostSeat)).ok).toBe(true);
+    expect(await start(back)).toEqual({ ok: true, data: null });
+  });
+
+  it('släpper platsen i lobbyn när tiden har gått och lämnar över värdrollen', async () => {
+    const { host, guest, hostSeat } = await game();
+    const removed = waitForState(guest, (s) => s.players.length === 1);
+    host.disconnect();
+    expect((await removed).players[0]).toMatchObject({ name: 'Bo', isHost: true });
+    expect((await rejoin(await newClient(), hostSeat)).ok).toBe(false);
+  });
+
+  it('kräver rätt nyckel, och den som själv lämnat kommer inte tillbaka', async () => {
+    const { guest, hostSeat, guestSeat } = await game();
+    const other = await newClient();
+    expect((await rejoin(other, { code: hostSeat.code, token: hostSeat.playerId })).ok).toBe(false);
+    guest.emit('room:leave');
+    expect((await rejoin(guest, guestSeat)).ok).toBe(false);
+  });
+
+  it('låter den senaste fliken ta över utan att spelaren kopplas bort', async () => {
+    const { host, guest, guestSeat } = await game();
+    const kicked = new Promise<string>((resolve) => guest.on('disconnect', resolve));
+    const states: RoomState[] = [];
+    host.on('room:state', (s) => states.push(s));
+    expect((await rejoin(await newClient(), guestSeat)).ok).toBe(true);
+    expect(await kicked).toBe('io server disconnect');
+    expect(states.at(-1)?.players[1].connected).toBe(true);
+  });
+
+  it('skickar aldrig ut någons hemliga nyckel till de andra', async () => {
+    const { host, guestSeat } = await game();
+    const state = waitForState(host, (s) => s.phase === 'question');
+    await start(host);
+    expect(JSON.stringify(await state)).not.toContain(guestSeat.token);
   });
 });
