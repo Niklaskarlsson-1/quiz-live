@@ -1,5 +1,7 @@
+import type { PublicPlayer, RevealInfo } from '@quiz/shared';
 import { useGame } from '../lib/GameContext.tsx';
 import { formatScore, OPTION_LABELS, ranked, useCountdown } from '../lib/helpers.ts';
+import { useScoreboardMotion } from '../lib/motion.ts';
 import { Avatar } from './PlayerChip.tsx';
 
 /** Visar en fråga medan den pågår, och rätt svar plus ställning efteråt. */
@@ -76,23 +78,7 @@ export function QuestionView() {
                 : 'Fel svar'}
           </p>
 
-          <ol className="scoreboard">
-            {ranked(room.players).map((p) => {
-              const gained = reveal.results[p.id]?.points ?? 0;
-              return (
-                <li key={p.id} className={p.id === myId ? 'me' : ''}>
-                  <span className="place">{p.place}</span>
-                  <Avatar name={p.name} size={28} />
-                  <span className="sb-name">
-                    {p.name}
-                    {p.streak >= 2 && <span className="streak" title={`${p.streak} rätt i rad`}>🔥 {p.streak}</span>}
-                  </span>
-                  {gained > 0 && <span className="gained">+{formatScore(gained)}</span>}
-                  <span className="sb-score">{formatScore(p.score)}</span>
-                </li>
-              );
-            })}
-          </ol>
+          <Scoreboard key={question.index} players={room.players} reveal={reveal} myId={myId} />
 
           <p className="muted center">
             {question.index + 1 < question.total ? `Nästa fråga om ${Math.ceil(nextIn / 1000)} s…` : 'Resultatet kommer strax…'}
@@ -100,5 +86,29 @@ export function QuestionView() {
         </div>
       )}
     </section>
+  );
+}
+
+/** Ställningen efter frågan. Raderna rör sig från den förra ställningen till den nya. */
+function Scoreboard({ players, reveal, myId }: { players: PublicPlayer[]; reveal: RevealInfo; myId: string | null }) {
+  const list = useScoreboardMotion(players, reveal);
+  return (
+    <ol className="scoreboard" ref={list}>
+      {ranked(players).map((p) => {
+        const gained = reveal.results[p.id]?.points ?? 0;
+        return (
+          <li key={p.id} className={p.id === myId ? 'me' : ''}>
+            <span className="place">{p.place}</span>
+            <Avatar name={p.name} size={28} />
+            <span className="sb-name">
+              {p.name}
+              {p.streak >= 2 && <span className="streak" title={`${p.streak} rätt i rad`}>🔥 {p.streak}</span>}
+            </span>
+            {gained > 0 && <span className="gained">+{formatScore(gained)}</span>}
+            <span className="sb-score">{formatScore(p.score)}</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

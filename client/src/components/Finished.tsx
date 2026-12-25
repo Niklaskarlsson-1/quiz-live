@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useGame } from '../lib/GameContext.tsx';
 import { formatScore, ranked } from '../lib/helpers.ts';
+import { usePodiumMotion } from '../lib/motion.ts';
 import { Avatar } from './PlayerChip.tsx';
 
 export function Finished() {
   const { room, myId, playAgain, leaveRoom } = useGame();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
+  const section = usePodiumMotion();
   if (!room) return null;
 
   const standings = ranked(room.players);
@@ -16,7 +18,7 @@ export function Finished() {
   const isHost = !!me?.isHost;
 
   return (
-    <section className="finished">
+    <section className="finished" ref={section}>
       <h1 className="center">Resultat</h1>
       {me && (
         <p className="lead center">
@@ -26,17 +28,18 @@ export function Finished() {
 
       {/* Pallen visas i ordningen 2–1–3, som på en riktig prispall. */}
       <ol className="podium" aria-label="Pallen">
-        {[podium[1], podium[0], podium[2]].map(
-          (p) =>
-            p && (
-              <li key={p.id} className={`podium-step place-${p.place}`}>
-                <Avatar name={p.name} size={p.place === 1 ? 64 : 48} />
-                <span className="podium-name">{p.name}</span>
-                <span className="podium-score">{formatScore(p.score)}</span>
-                <span className="podium-block">{p.place}</span>
-              </li>
-            )
-        )}
+        {[1, 0, 2].map((i) => {
+          const p = podium[i];
+          if (!p) return null;
+          return (
+            <li key={p.id} className={`podium-step place-${p.place} podium-${i + 1}`}>
+              <Avatar name={p.name} size={p.place === 1 ? 64 : 48} />
+              <span className="podium-name">{p.name}</span>
+              <span className="podium-score">{formatScore(p.score)}</span>
+              <span className="podium-block">{p.place}</span>
+            </li>
+          );
+        })}
       </ol>
 
       <div className="card">

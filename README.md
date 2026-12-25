@@ -14,7 +14,7 @@ Skapa ett rum, dela koden med dina vänner och tävla om vem som svarar snabbast
 ![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white)
 ![Socket.io](https://img.shields.io/badge/Socket.io-4-010101?logo=socketdotio&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma-PostgreSQL-2D3748?logo=prisma&logoColor=white)
-![Vitest](https://img.shields.io/badge/Tester-62_st-6E9F18?logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Tester-70_st-6E9F18?logo=vitest&logoColor=white)
 
 </div>
 
@@ -34,7 +34,7 @@ Skapa ett rum, dela koden med dina vänner och tävla om vem som svarar snabbast
 - **Lobby i realtid.** Spelare dyker upp direkt. Värden väljer kategori, antal frågor och tid per fråga.
 - **Alla svarar samtidigt.** Nedräkning, och man ser hur många som har svarat, men inte vad.
 - **Poäng för snabbhet.** 500–1000 poäng per rätt svar beroende på tid, plus bonus för flera rätt i rad 🔥
-- **Ställning efter varje fråga** och en prispall när spelet är slut.
+- **Ställning efter varje fråga.** Poängen räknas upp och spelarna glider till sin nya plats. När spelet är slut byggs prispallen i ordningen 3, 2, 1. Den som har stängt av rörelser på sin enhet ser slutläget direkt.
 - **Tål tappad uppkoppling.** Låses telefonen eller bryts nätet kommer man tillbaka till samma plats, med poäng och svar kvar.
 - **Topplista** med de bästa resultaten, sparad i databasen.
 
@@ -42,7 +42,7 @@ Skapa ett rum, dela koden med dina vänner och tävla om vem som svarar snabbast
 
 | Del | Teknik |
 |---|---|
-| **Frontend** | React, TypeScript, React Router, Vite |
+| **Frontend** | React, TypeScript, React Router, Vite, GSAP ([egen licens](https://gsap.com/standard-license), gratis att använda) |
 | **Backend** | Node.js, Express, Socket.io (WebSockets) |
 | **Databas** | Prisma ORM med PostgreSQL |
 | **Tester** | Vitest, React Testing Library |
@@ -79,4 +79,4 @@ npm run dev     # startar servern och klienten
 npm test
 ```
 
-62 tester: spellogik, integrationstester som spelar ett helt spel mot den riktiga servern, och komponenttester för gränssnittet.
+70 tester: spellogik, integrationstester som spelar ett helt spel mot den riktiga servern, och komponenttester för gränssnittet.
